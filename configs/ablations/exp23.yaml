@@ -1,12 +1,12 @@
 # Exp 23 — DiT-XL AdaMask only (no OT) — 400ep ablation cell
 # 2x2 ablation 矩阵：bottom-right。配套 exp01 (OT+AdaMask) / exp21 (baseline) / exp22 (OT only)。
-# Hardware: H100 x 4 GPU-shared。AdaMask 75% mask 大幅降算力，单实验最快。
+# Hardware: H100 x 4 GPU-shared. Accepted run uses global batch size 64.
 slurm:
   node: h100-80
-  gpus: 8
+  gpus: 4
   time: "12:00:00"
   # wall-clock 估算: DiT-XL Ada75% 参考 exp01, ≈ 0.15 GPUh/ep
-  # 400ep × 0.15 / 4 × 1.2 = ~18h → 2 chained 12h jobs
+  # 400ep x 0.15 / 4 x 1.2 = ~18h -> 2 chained 12h jobs
 
 framework: flow_matching
 use_ot: false

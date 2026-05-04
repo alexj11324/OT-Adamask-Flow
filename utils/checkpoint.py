@@ -1,4 +1,5 @@
 import os
+import shutil
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -101,6 +102,7 @@ def save_checkpoint_atomic(
     lr_scheduler=None,
     grad_scaler=None,
     best_fid: Optional[float] = None,
+    history_keep_last_n: int = 0,
 ) -> str:
     """Atomic checkpoint save: write to .tmp, fsync, then rename.
 
@@ -145,16 +147,37 @@ def save_checkpoint_atomic(
 
     tmp_path.rename(final_path)
     print(f"Checkpoint atomically saved at {final_path}")
+    if filename == 'latest.pth' and epoch is not None and history_keep_last_n > 0:
+        archive_checkpoint_history(
+            final_path=final_path,
+            epoch=epoch,
+            keep_last_n=history_keep_last_n,
+        )
     return str(final_path)
 
 
-def manage_checkpoints(save_dir, keep_last_n=10):
-    checkpoints = [f for f in os.listdir(save_dir) if f.startswith('checkpoint_epoch_')]
-    checkpoints.sort(key=lambda f: int(f.split('_')[-1].split('.')[0]))
+def archive_checkpoint_history(final_path: Path, epoch: int, keep_last_n: int) -> None:
+    save_dir = Path(final_path).parent
+    archive_path = save_dir / f'checkpoint_epoch_{epoch}.pth'
+    if archive_path.exists():
+        archive_path.unlink()
+    try:
+        os.link(final_path, archive_path)
+    except OSError:
+        shutil.copy2(final_path, archive_path)
+    print(f"Archived checkpoint history at {archive_path}")
+    manage_checkpoints(save_dir, keep_last_n=keep_last_n)
 
-    if len(checkpoints) > keep_last_n + 1:
-        for checkpoint_file in checkpoints[:-keep_last_n - 1]:
-            checkpoint_path = os.path.join(save_dir, checkpoint_file)
-            if os.path.exists(checkpoint_path):
-                os.remove(checkpoint_path)
+
+def manage_checkpoints(save_dir, keep_last_n=10):
+    save_dir = Path(save_dir)
+    checkpoints = sorted(
+        save_dir.glob('checkpoint_epoch_*.pth'),
+        key=lambda path: int(path.stem.split('_')[-1]),
+    )
+
+    if len(checkpoints) > keep_last_n:
+        for checkpoint_path in checkpoints[:-keep_last_n]:
+            if checkpoint_path.exists():
+                checkpoint_path.unlink()
                 print(f"Removed old checkpoint: {checkpoint_path}")

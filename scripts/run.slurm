@@ -57,11 +57,14 @@ cd "${REPO_DIR:-$(pwd)}"
 # Fixed run id enables wandb auto-resume on re-submit (plan 决策 3)
 : "${WANDB_RUN_ID:=exp${EXP_ID}-$(date +%Y%m%d)}"
 export WANDB_RUN_ID
+: "${SKIP_AUTO_RESUME:=0}"
 
 # Auto-resume: if exactly one prior run dir has latest.pth, resume from it.
 RESUME_ARGS=()
 EXP_OUT="${OUTPUT_DIR}/exp${EXP_ID}"
-if [ -d "${EXP_OUT}" ]; then
+if [ "${SKIP_AUTO_RESUME}" = "1" ]; then
+    echo "Auto-resume disabled for this job (SKIP_AUTO_RESUME=1)."
+elif [ -d "${EXP_OUT}" ]; then
     mapfile -t LATEST_CANDS < <(find "${EXP_OUT}" -maxdepth 3 -type f -name latest.pth 2>/dev/null)
     if [ "${#LATEST_CANDS[@]}" -eq 1 ]; then
         echo "Auto-resume: ${LATEST_CANDS[0]}"

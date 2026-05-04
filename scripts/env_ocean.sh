@@ -35,6 +35,7 @@ export WANDB_RESUME="${WANDB_RESUME:-allow}"                 # sbatch --export �
 export CKPT_DIR=$PROJ_ROOT/checkpoints
 export OUTPUT_DIR=$PROJ_ROOT/outputs
 export TMPDIR=$PROJ_ROOT/tmp
+export KEEP_LAST_FULL_CHECKPOINTS="${KEEP_LAST_FULL_CHECKPOINTS:-10}"
 
 # ——— Pending Slurm job runtime overrides（2026-04-23）———
 # Used only for already-queued jobs that must not be cancelled before deadline.
@@ -45,11 +46,17 @@ case "${SLURM_JOB_ID:-}" in
         ;;
     40151103)
         export EXP_ID=21
-        export NUM_GPUS=8
-        export EXP_CFG="$REPO_DIR/configs/ablations/exp21_8gpu.yaml"
+        export NUM_GPUS=4
+        export EXP_CFG="$REPO_DIR/configs/ablations/exp21.yaml"
         export WANDB_RESUME=never
-        export WANDB_RUN_ID=exp21-40151103
-        echo "NOTICE: job 40151103 keeps Slurm name/log prefix exp23, but train.py will run exp21 on 8 GPUs from scratch."
+        export WANDB_RUN_ID=exp21_4gpu_global128-40151103
+        echo "NOTICE: job 40151103 keeps Slurm name/log prefix exp23, but train.py will run exp21 with 4 processes and global batch size 128."
+        ;;
+    40240736)
+        export WANDB_RESUME=never
+        export WANDB_RUN_ID=exp01-40240736
+        export SKIP_AUTO_RESUME=1
+        echo "NOTICE: job 40240736 will start exp01 from scratch with WANDB_RUN_ID=${WANDB_RUN_ID} and keep the last ${KEEP_LAST_FULL_CHECKPOINTS} full checkpoints."
         ;;
 esac
 

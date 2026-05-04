@@ -1,6 +1,6 @@
 # Exp 21 — DiT-XL Baseline (no OT, no AdaMask) — 400ep ablation cell
 # 2x2 ablation 矩阵：bottom-left。配套 exp01 (OT+AdaMask) / exp22 (OT only) / exp23 (AdaMask only)。
-# Hardware: H100 x 4 GPU-shared，避开 exp01 的 8-card 整节点请求。
+# Hardware: H100 x 4 GPU-shared. batch_size=32 gives global batch size 128.
 slurm:
   node: h100-80
   gpus: 4
@@ -14,7 +14,7 @@ use_cfg: true
 model_type: dit_xl
 use_ada_mask: false
 num_epochs: 400
-batch_size: 8
+batch_size: 32
 learning_rate: 0.0003
 
 # Validation FID drives best.pth checkpoint selection.

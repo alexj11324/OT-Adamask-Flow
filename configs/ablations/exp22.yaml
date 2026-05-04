@@ -1,12 +1,11 @@
 # Exp 22 — DiT-XL OT only (no AdaMask) — 400ep ablation cell
 # 2x2 ablation 矩阵：top-right。配套 exp01 (OT+AdaMask) / exp21 (baseline) / exp23 (AdaMask only)。
-# Hardware: H100 x 4 GPU-shared。
+# Hardware: H100 x 4 GPU-shared. batch_size=32 gives global batch size 128.
 slurm:
   node: h100-80
-  gpus: 8
+  gpus: 4
   time: "12:00:00"
-  # wall-clock 估算: OT 加 batch sort 几乎无开销，同 baseline ≈ 0.48 GPUh/ep
-  # 400ep × 0.48 / 4 × 1.2 = ~58h → 5 chained 12h jobs
+  # wall-clock estimate: OT batch sort overhead is small, close to baseline.
 
 framework: flow_matching
 use_ot: true
@@ -14,7 +13,7 @@ use_cfg: true
 model_type: dit_xl
 use_ada_mask: false
 num_epochs: 400
-batch_size: 8
+batch_size: 32
 learning_rate: 0.0003
 
 # Validation FID drives best.pth checkpoint selection.

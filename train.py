@@ -72,6 +72,18 @@ class EMA:
         self.backup = {}
 
 
+def resolve_checkpoint_history_keep_last_n() -> int:
+    raw = os.environ.get("KEEP_LAST_FULL_CHECKPOINTS", "0").strip()
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        logger.warning(
+            "Invalid KEEP_LAST_FULL_CHECKPOINTS=%r; defaulting to 0 history snapshots.",
+            raw,
+        )
+        return 0
+
+
 # ===================== Argument Parsing =====================
 
 def parse_args():
@@ -366,9 +378,15 @@ def main():
         args.run_name = f'exp-{len(os.listdir(args.output_dir))}-{args.run_name}'
     output_dir = os.path.join(args.output_dir, args.run_name)
     save_dir = os.path.join(output_dir, 'checkpoints')
+    checkpoint_history_keep_last_n = resolve_checkpoint_history_keep_last_n()
     if is_primary(args):
         os.makedirs(output_dir, exist_ok=True)
         os.makedirs(save_dir, exist_ok=True)
+        if checkpoint_history_keep_last_n > 0:
+            logger.info(
+                "Checkpoint history retention enabled: keep last %d full checkpoints.",
+                checkpoint_history_keep_last_n,
+            )
 
     # ===================== Model Setup =====================
     logger.info(f"Creating model: framework={args.framework}, model_type={args.model_type}")
@@ -919,6 +937,7 @@ def main():
                 lr_scheduler=lr_scheduler,
                 grad_scaler=grad_scaler,
                 best_fid=best_fid,
+                history_keep_last_n=checkpoint_history_keep_last_n,
             )
 
             best_path = None
